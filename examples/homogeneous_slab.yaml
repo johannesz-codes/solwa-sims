@@ -1,0 +1,25 @@
+name: homogeneous-glass-slab
+units: nm
+
+geometry:
+  L: [300.0, 300.0]
+  grid: [64, 64]
+  edge_sharpness: 1000.0
+
+simulation:
+  order: [3, 3]
+  input:
+    eps: 1.0
+  output:
+    eps: 1.0
+  incident_angle: 0.0
+  azimuthal_angle: 0.0
+  dtype: complex64
+  geometry_dtype: float32
+  device: cpu
+
+layers:
+  - name: glass-slab
+    thickness: 200.0
+    material:
+      n: 1.5

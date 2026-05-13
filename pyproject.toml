@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solwa-sims"
+version = "0.1.0"
+description = "Small YAML-driven simulation helpers for SOLWA device structures"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Johannes Zeiser" }]
+dependencies = [
+  "pydantic>=2",
+  "PyYAML>=6",
+  "solwa",
+  "torch>=2.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["solwa_sims*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
