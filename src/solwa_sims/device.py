@@ -118,7 +118,7 @@ class SimulationSettings(BaseModel):
 
 
 class SolwaDevice(BaseModel):
-    """Validated YAML device definition."""
+    """Validated physical structure plus SOLWA simulation defaults."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -127,6 +127,52 @@ class SolwaDevice(BaseModel):
     geometry: GeometrySettings
     simulation: SimulationSettings = Field(default_factory=SimulationSettings)
     layers: list[DeviceLayer] = Field(min_length=1)
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> "SolwaDevice":
+        """Load and validate a device definition from YAML."""
+
+        from .yaml_loader import load_device_from_yaml
+
+        device = load_device_from_yaml(path)
+        if not isinstance(device, cls):
+            return cls.model_validate(device.model_dump())
+        return device
+
+    def build_simulation(self, wavelength: float, *, solve: bool = True) -> Any:
+        """Create a configured ``solwa.rcwa`` object for one wavelength."""
+
+        from .simulate import build_simulation
+
+        return build_simulation(self, wavelength=wavelength, solve=solve)
+
+    def simulate(
+        self,
+        wavelengths: float | list[float],
+        *,
+        orders: list[tuple[int, int]] | None = None,
+        direction: str = "forward",
+        port: str = "transmission",
+        polarization: str = "xx",
+        ref_order: tuple[int, int] = (0, 0),
+    ) -> list[Any]:
+        """Run a basic SOLWA S-parameter simulation for this device."""
+
+        from .simulate import simulate_device
+
+        return simulate_device(
+            self,
+            wavelengths=wavelengths,
+            orders=orders,
+            direction=direction,
+            port=port,
+            polarization=polarization,
+            ref_order=ref_order,
+        )
+
+    # Future high-level operations, such as optimize(), should live here as
+    # small delegating methods backed by dedicated modules rather than by
+    # growing this domain model into a workflow implementation.
 
     def with_base_path(self, base_path: Path) -> "SolwaDevice":
         """Resolve relative material paths against the YAML file directory."""

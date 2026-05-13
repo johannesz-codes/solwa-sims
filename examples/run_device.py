@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from solwa_sims import load_device_from_yaml, simulate_device
+from solwa_sims import SolwaDevice
 
 
 def main() -> None:
-    device = load_device_from_yaml(Path(__file__).with_name("homogeneous_slab.yaml"))
-    results = simulate_device(device, wavelengths=532.0)
+    device = SolwaDevice.from_yaml(Path(__file__).with_name("homogeneous_slab.yaml"))
+    results = device.simulate(wavelengths=532.0)
 
     for result in results:
         print(f"wavelength: {result.wavelength:g} {device.units}")

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from solwa_sims import load_device_from_yaml
+from solwa_sims import SolwaDevice, load_device_from_yaml
 
 
 def test_load_valid_homogeneous_device() -> None:
@@ -14,6 +14,13 @@ def test_load_valid_homogeneous_device() -> None:
     assert device.simulation.order == (3, 3)
     assert device.layers[0].material is not None
     assert device.layers[0].material.n == 1.5
+
+
+def test_device_from_yaml_loads_valid_homogeneous_device() -> None:
+    device = SolwaDevice.from_yaml(Path("examples/homogeneous_slab.yaml"))
+
+    assert device.name == "homogeneous-glass-slab"
+    assert device.geometry.L == (300.0, 300.0)
 
 
 def test_load_valid_patterned_device() -> None:
