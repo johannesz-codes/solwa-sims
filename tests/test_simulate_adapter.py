@@ -4,7 +4,7 @@ from pathlib import Path
 
 import torch
 
-from solwa_sims import build_simulation, load_device_from_yaml
+from solwa_sims import SolwaDevice, build_simulation, load_device_from_yaml
 
 
 class FakeGeometry:
@@ -47,6 +47,16 @@ class FakeRcwa:
     def solve_global_smatrix(self):
         self.solved = True
 
+    def S_parameters(self, orders, direction, port, polarization, ref_order):
+        self.s_parameter_args = {
+            "orders": orders,
+            "direction": direction,
+            "port": port,
+            "polarization": polarization,
+            "ref_order": ref_order,
+        }
+        return torch.tensor(0.5 + 0.25j, dtype=self.dtype, device=self.device)
+
 
 def test_build_simulation_maps_device_to_solwa_calls(monkeypatch) -> None:
     fake_solwa = types.SimpleNamespace(rcwa=FakeRcwa, geometry=FakeGeometry)
@@ -64,3 +74,33 @@ def test_build_simulation_maps_device_to_solwa_calls(monkeypatch) -> None:
     assert sim.layers[0][0] == 300.0
     assert sim.layers[0][1].shape == (100, 100)
     assert sim.solved is True
+
+
+def test_device_build_simulation_delegates_to_adapter(monkeypatch) -> None:
+    fake_solwa = types.SimpleNamespace(rcwa=FakeRcwa, geometry=FakeGeometry)
+    monkeypatch.setitem(sys.modules, "solwa", fake_solwa)
+
+    device = SolwaDevice.from_yaml(Path("examples/rectangular_meta_atom.yaml"))
+    sim = device.build_simulation(wavelength=532.0)
+
+    assert sim.freq == 1 / 532.0
+    assert sim.solved is True
+
+
+def test_device_simulate_delegates_to_adapter(monkeypatch) -> None:
+    fake_solwa = types.SimpleNamespace(rcwa=FakeRcwa, geometry=FakeGeometry)
+    monkeypatch.setitem(sys.modules, "solwa", fake_solwa)
+
+    device = SolwaDevice.from_yaml(Path("examples/homogeneous_slab.yaml"))
+    results = device.simulate(wavelengths=532.0)
+
+    assert len(results) == 1
+    assert results[0].wavelength == 532.0
+    assert results[0].s_parameters[(0, 0)] == 0.5 + 0.25j
+    assert results[0].simulation.s_parameter_args == {
+        "orders": [[0, 0]],
+        "direction": "forward",
+        "port": "transmission",
+        "polarization": "xx",
+        "ref_order": [0, 0],
+    }
