@@ -19,11 +19,17 @@ pytest
 Load a device and run a zeroth-order transmission query:
 
 ```python
-from solwa_sims import load_device_from_yaml, simulate_device
+from solwa_sims import SolwaDevice
 
-device = load_device_from_yaml("examples/homogeneous_slab.yaml")
-results = simulate_device(device, wavelengths=532.0)
+device = SolwaDevice.from_yaml("examples/homogeneous_slab.yaml")
+results = device.simulate(wavelengths=532.0)
 print(results[0].s_parameters[(0, 0)])
+```
+
+For workflows that need the configured SOLWA object directly:
+
+```python
+sim = device.build_simulation(wavelength=532.0)
 ```
 
 ## YAML Schema
@@ -80,7 +86,7 @@ Shape `params` are passed directly to the matching `solwa.geometry` method.
 
 - `examples/homogeneous_slab.yaml`: lossless glass slab in air.
 - `examples/rectangular_meta_atom.yaml`: one rectangular meta-atom layer in air.
-- `examples/run_device.py`: loads YAML and runs `simulate_device`.
+- `examples/run_device.py`: loads YAML and runs `device.simulate(...)`.
 
 ## SOLWA Adapter Assumptions
 
